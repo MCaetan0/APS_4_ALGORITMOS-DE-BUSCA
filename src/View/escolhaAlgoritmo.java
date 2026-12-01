@@ -1,85 +1,92 @@
 package View;
 
 import java.awt.BorderLayout;
-import javax.swing.JFrame;
-import javax.swing.JPanel;
 import java.awt.Color;
-import java.awt.Font;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-
 import java.awt.Component;
-import javax.swing.JButton;
-import javax.swing.border.LineBorder;
-import Model.GeradorDeTxt;
-import Model.methods;
-import javax.swing.SwingConstants;
-import javax.swing.UIManager;
-
+import java.awt.Font;
+import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.event.ActionEvent;
+import java.util.Locale;
+import java.util.function.Consumer;
 
-//frame de escolha do algoritmo para ordenação
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.border.LineBorder;
+
+import Model.GeradorDeTxt;
+import Model.methods;
+
+// frame de escolha do algoritmo para ordenacao
 public class escolhaAlgoritmo extends JFrame {
 
 	private static final long serialVersionUID = 1L;
 
 	private JPanel contentPane;
+	private final int[] dadosOriginais;
+	private final String caminho;
+	private final JLabel tempoDeOrdBox;
+	private final JButton btQuickSort;
+	private final JButton btBubbleSort;
+	private final JButton btInsertionSort;
+	private final JButton btHeapSort;
+	private final JButton btnFinalizar;
+	private final JButton btnNovoArquivo;
+	private volatile boolean executando;
 
-	//entrada com os dados da tela anterior
 	public escolhaAlgoritmo(String texto, String caminho, String tempoDeExecucao) {
+		this.caminho = caminho;
+		this.dadosOriginais = methods.stringToInt(texto);
 
-		int[] aux = methods.stringToInt(texto);
-
-		//texto no botão do JOptionPane	
 		UIManager.put("OptionPane.yesButtonText", "Sim");
-		UIManager.put("OptionPane.noButtonText", "Não");  
+		UIManager.put("OptionPane.noButtonText", "NÃƒÂ£o");
 		UIManager.put("OptionPane.cancelButtonText", "Cancelar");
 
-		//opções na seleção do botão X
 		addWindowListener(new WindowAdapter() {
 			@Override
 			public void windowClosing(WindowEvent e) {
-				int ret = JOptionPane.showConfirmDialog (escolhaAlgoritmo.this, "Deseja encerrar o programa?");
-				if (ret == JOptionPane.YES_OPTION) System.exit(0);
+				int ret = JOptionPane.showConfirmDialog(escolhaAlgoritmo.this, "Deseja encerrar o programa?");
+				if (ret == JOptionPane.YES_OPTION) {
+					System.exit(0);
+				}
 			}
 		});
 
-		//layout frame
 		setTitle("SAPA");
 		setLocationRelativeTo(null);
 		setResizable(false);
-		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+		setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 		setBounds(0, 0, 700, 325);
 		contentPane = new JPanel();
 		contentPane.setLayout(new BorderLayout(0, 0));
 		setContentPane(contentPane);
 
-		//layout do painel principal
 		JPanel panel = new JPanel();
 		panel.setBorder(null);
 		panel.setLayout(null);
 		panel.setBackground(new Color(255, 248, 220));
 		contentPane.add(panel, BorderLayout.CENTER);
 
-		//label de informação principal
-		JLabel label = new JLabel("Selecione o método que deseja aplicar para ordenação: ");
+		JLabel label = new JLabel("Selecione o mÃƒÂ©todo que deseja aplicar para ordenaÃƒÂ§ÃƒÂ£o:");
 		label.setAlignmentX(Component.CENTER_ALIGNMENT);
-		label.setFont(new Font("Times new Roman", Font.ITALIC, 16));
-		label.setBounds(160, 20, 360, 20);
+		label.setFont(new Font("Times New Roman", Font.ITALIC, 16));
+		label.setBounds(140, 20, 420, 20);
 		panel.add(label);
 
-		//painel com as informações de ordenação
 		JPanel tempoDeOrdPanel = new JPanel();
 		tempoDeOrdPanel.setBorder(new LineBorder(new Color(0, 0, 0)));
 		tempoDeOrdPanel.setLayout(null);
 		tempoDeOrdPanel.setBounds(246, 61, 193, 121);
 		panel.add(tempoDeOrdPanel);
 
-		//label com descrição da box
-		JLabel tempoDeOrdText = new JLabel("Tempo de ordena\u00E7\u00E3o em ms:");
+		JLabel tempoDeOrdText = new JLabel("Tempo de ordenaÃƒÂ§ÃƒÂ£o:");
 		tempoDeOrdText.setBorder(new LineBorder(new Color(0, 0, 0)));
 		tempoDeOrdText.setFont(new Font("Times New Roman", Font.PLAIN, 13));
 		tempoDeOrdText.setBackground(new Color(210, 180, 140));
@@ -89,36 +96,17 @@ public class escolhaAlgoritmo extends JFrame {
 		tempoDeOrdText.setBounds(0, 0, 193, 62);
 		tempoDeOrdPanel.add(tempoDeOrdText);
 
-		//box com o tempo de ordenação em milessegundos
-		JLabel tempoDeOrdBox = new JLabel(tempoDeExecucao);
+		tempoDeOrdBox = new JLabel(tempoDeExecucao);
 		tempoDeOrdBox.setHorizontalTextPosition(SwingConstants.CENTER);
-		tempoDeOrdBox.setFont(new Font("Times New Roman", Font.PLAIN, 12));
+		tempoDeOrdBox.setFont(new Font("Times New Roman", Font.BOLD, 16));
 		tempoDeOrdBox.setHorizontalAlignment(SwingConstants.CENTER);
 		tempoDeOrdBox.setBounds(0, 62, 193, 59);
 		tempoDeOrdPanel.add(tempoDeOrdBox);
 
-		//botão para ordenação quicksort
-		JButton btQuickSort = new JButton("QuickSort");
-		btQuickSort.addActionListener(new ActionListener() {	
+		btQuickSort = new JButton("QuickSort");
+		btQuickSort.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-
-				Thread t = new Thread() {
-					@Override
-					public void run() {
-						String tempo = "";
-						long tmpQ = System.currentTimeMillis();
-						methods.quick_sort(aux);
-						tempo += (System.currentTimeMillis()-tmpQ);
-						GeradorDeTxt.geradorTxt(caminho, methods.intToString(aux));
-						escolhaAlgoritmo next = new escolhaAlgoritmo(texto, caminho, tempo);
-						next.setLocationRelativeTo(null);
-						next.setVisible(true);
-						dispose();
-					}
-				};
-
-				tempoDeOrdBox.setText("Carregando...");
-				t.start();
+				executarOrdenacao("QuickSort", methods::quick_sort);
 			}
 		});
 		btQuickSort.setFont(new Font("Times New Roman", Font.PLAIN, 12));
@@ -126,27 +114,10 @@ public class escolhaAlgoritmo extends JFrame {
 		btQuickSort.setBackground(new Color(255, 228, 181));
 		panel.add(btQuickSort);
 
-		//botão para ordenação bubblesort
-		JButton btBubbleSort = new JButton("BubbleSort");
-		btBubbleSort.addActionListener(new ActionListener() {	
+		btBubbleSort = new JButton("BubbleSort");
+		btBubbleSort.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				Thread t = new Thread() {
-					@Override
-					public void run() {
-						String tempo = "";
-						long tmpQ = System.currentTimeMillis();
-						methods.bubble_sort(aux);
-						tempo += (System.currentTimeMillis()-tmpQ);
-						GeradorDeTxt.geradorTxt(caminho, methods.intToString(aux));
-						escolhaAlgoritmo next = new escolhaAlgoritmo(texto, caminho, tempo);
-						next.setLocationRelativeTo(null);
-						next.setVisible(true);
-						dispose();
-					}
-				};
-
-				tempoDeOrdBox.setText("Carregando...");
-				t.start();
+				executarOrdenacao("BubbleSort", methods::bubble_sort);
 			}
 		});
 		btBubbleSort.setBounds(29, 127, 193, 55);
@@ -154,27 +125,10 @@ public class escolhaAlgoritmo extends JFrame {
 		btBubbleSort.setBackground(new Color(255, 228, 181));
 		panel.add(btBubbleSort);
 
-		//botão para ordenação insertionsort
-		JButton btInsertionSort = new JButton("InsertionSort");
-		btInsertionSort.addActionListener(new ActionListener() {	
+		btInsertionSort = new JButton("InsertionSort");
+		btInsertionSort.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				Thread t = new Thread() {
-					@Override
-					public void run() {
-						String tempo = "";
-						long tmpQ = System.currentTimeMillis();
-						methods.insertion_sort(aux);
-						tempo += (System.currentTimeMillis()-tmpQ);
-						GeradorDeTxt.geradorTxt(caminho, methods.intToString(aux));
-						escolhaAlgoritmo next = new escolhaAlgoritmo(texto, caminho, tempo);
-						next.setLocationRelativeTo(null);
-						next.setVisible(true);
-						dispose();
-					}
-				};
-
-				tempoDeOrdBox.setText("Carregando...");
-				t.start();
+				executarOrdenacao("InsertionSort", methods::insertion_sort);
 			}
 		});
 		btInsertionSort.setBackground(new Color(255, 228, 181));
@@ -182,27 +136,10 @@ public class escolhaAlgoritmo extends JFrame {
 		btInsertionSort.setBounds(464, 61, 193, 55);
 		panel.add(btInsertionSort);
 
-		//botão para ordenação heapsort
-		JButton btHeapSort = new JButton("HeapSort");
-		btHeapSort.addActionListener(new ActionListener() {	
+		btHeapSort = new JButton("HeapSort");
+		btHeapSort.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				Thread t = new Thread() {
-					@Override
-					public void run() {
-						String tempo = "";
-						long tmpQ = System.currentTimeMillis();
-						methods.heap_sort(aux);
-						tempo += (System.currentTimeMillis()-tmpQ);
-						GeradorDeTxt.geradorTxt(caminho, methods.intToString(aux));
-						escolhaAlgoritmo next = new escolhaAlgoritmo(texto, caminho, tempo);
-						next.setLocationRelativeTo(null);
-						next.setVisible(true);
-						dispose();
-					}
-				};
-
-				tempoDeOrdBox.setText("Carregando...");
-				t.start();
+				executarOrdenacao("HeapSort", methods::heap_sort);
 			}
 		});
 		btHeapSort.setBackground(new Color(255, 228, 181));
@@ -210,30 +147,25 @@ public class escolhaAlgoritmo extends JFrame {
 		btHeapSort.setBounds(464, 127, 193, 55);
 		panel.add(btHeapSort);
 
-		//label de informação
-		JLabel obs = new JLabel("Ap\u00F3s a ordena\u00E7\u00E3o, ser\u00E1 gerado um novo arquivo no local de origem, e o arquivo utilizado como base ser\u00E1 mantido!");
+		JLabel obs = new JLabel("ApÃƒÂ³s a ordenaÃƒÂ§ÃƒÂ£o, serÃƒÂ¡ gerado um novo arquivo no local de origem; o arquivo base serÃƒÂ¡ mantido!");
 		obs.setForeground(new Color(0, 0, 128));
-		obs.setFont(new Font("Times New Roman", Font.BOLD | Font.ITALIC, 13));
-		obs.setBounds(29, 205, 636, 20);
+		obs.setFont(new Font("Times New Roman", Font.BOLD | Font.ITALIC, 12));
+		obs.setBounds(29, 205, 640, 20);
 		panel.add(obs);
 
-		//botão para finalizar aplicação
-		JButton btnNewButton = new JButton("Finalizar");
-		btnNewButton.addActionListener(new ActionListener() {
+		btnFinalizar = new JButton("Finalizar");
+		btnFinalizar.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				telaFinal next = new telaFinal();
-				next.setVisible(true);
-				next.setLocationRelativeTo(null);
-				dispose();				
+				JOptionPane.showMessageDialog(escolhaAlgoritmo.this, "Obrigado por utilizar a aplica\u00E7\u00E3o!");
+				System.exit(0);
 			}
 		});
-		btnNewButton.setBackground(new Color(210, 180, 140));
-		btnNewButton.setBounds(464, 236, 195, 32);
-		btnNewButton.setFont(new Font("Times New Roman", Font.PLAIN, 11));
-		panel.add(btnNewButton);
+		btnFinalizar.setBackground(new Color(210, 180, 140));
+		btnFinalizar.setBounds(464, 236, 195, 32);
+		btnFinalizar.setFont(new Font("Times New Roman", Font.PLAIN, 11));
+		panel.add(btnFinalizar);
 
-		//botão para ordenar usando novo arquivo
-		JButton btnNovoArquivo = new JButton("Usar novo arquivo para teste");
+		btnNovoArquivo = new JButton("Usar novo arquivo para teste");
 		btnNovoArquivo.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				escolhaInicial next = new escolhaInicial();
@@ -246,5 +178,65 @@ public class escolhaAlgoritmo extends JFrame {
 		btnNovoArquivo.setBounds(29, 236, 205, 32);
 		btnNovoArquivo.setFont(new Font("Times New Roman", Font.PLAIN, 11));
 		panel.add(btnNovoArquivo);
+	}
+
+	private void executarOrdenacao(String nomeAlgoritmo, Consumer<int[]> algoritmo) {
+		if (executando) {
+			return;
+		}
+		if (dadosOriginais == null || dadosOriginais.length == 0) {
+			JOptionPane.showMessageDialog(this, "NÃƒÂ£o hÃƒÂ¡ dados vÃƒÂ¡lidos para ordenar.");
+			return;
+		}
+
+		executando = true;
+		setBotoesHabilitados(false);
+		tempoDeOrdBox.setText("Carregando...");
+
+		Thread t = new Thread(new Runnable() {
+			@Override
+			public void run() {
+				int[] copia = methods.copiar(dadosOriginais);
+				long inicio = System.nanoTime();
+				algoritmo.accept(copia);
+				long nanos = System.nanoTime() - inicio;
+				GeradorDeTxt.geradorTxt(caminho, methods.intToString(copia));
+
+				final String tempoFormatado = formatarTempo(nanos);
+				SwingUtilities.invokeLater(new Runnable() {
+					@Override
+					public void run() {
+						tempoDeOrdBox.setText(tempoFormatado);
+						tempoDeOrdBox.setToolTipText(nomeAlgoritmo + ": " + tempoFormatado);
+						setBotoesHabilitados(true);
+						executando = false;
+						JOptionPane.showMessageDialog(escolhaAlgoritmo.this,
+								nomeAlgoritmo + " concluÃƒÂ­do.\nTempo: " + tempoFormatado
+										+ "\nArquivo gerado:\n" + caminho);
+					}
+				});
+			}
+		}, "ordenacao-" + nomeAlgoritmo);
+		t.start();
+	}
+
+	private static String formatarTempo(long nanos) {
+		double ms = nanos / 1_000_000.0;
+		if (ms < 0.001) {
+			return String.format(Locale.US, "%.0f ns", (double) nanos);
+		}
+		if (ms < 1.0) {
+			return String.format(Locale.US, "%.3f ms", ms);
+		}
+		return String.format(Locale.US, "%.3f ms", ms);
+	}
+
+	private void setBotoesHabilitados(boolean habilitado) {
+		btQuickSort.setEnabled(habilitado);
+		btBubbleSort.setEnabled(habilitado);
+		btInsertionSort.setEnabled(habilitado);
+		btHeapSort.setEnabled(habilitado);
+		btnFinalizar.setEnabled(habilitado);
+		btnNovoArquivo.setEnabled(habilitado);
 	}
 }

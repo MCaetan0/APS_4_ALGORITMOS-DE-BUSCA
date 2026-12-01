@@ -1,10 +1,17 @@
 package View;
 
-//classe para inicialização do app
-public class aberturaApp{
+import javax.swing.SwingUtilities;
+
+// classe para inicializacao do app
+public class aberturaApp {
 	public static void main(String[] args) {
-		telaInicial a = new telaInicial();
-		a.setVisible(true);
-		a.setLocationRelativeTo(null);
+		SwingUtilities.invokeLater(new Runnable() {
+			@Override
+			public void run() {
+				telaInicial a = new telaInicial();
+				a.setLocationRelativeTo(null);
+				a.setVisible(true);
+			}
+		});
 	}
 }
